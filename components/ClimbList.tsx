@@ -1,6 +1,15 @@
 'use client'
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+} from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import type { Climb } from '@/types'
@@ -14,7 +23,16 @@ import {
   type ClimbKind,
 } from '@/lib/boardsesh-client'
 import { DualRangeSlider, SingleRangeSlider } from '@/components/RangeSliders'
-import { buildClimbHref, writeStoredListQuery } from '@/lib/climb-list-url'
+import {
+  buildClimbHref,
+  markOpenedFromList,
+  readListSnapshot,
+  saveListSnapshot,
+  writeStoredListQuery,
+} from '@/lib/climb-list-url'
+import { ClimbDetail } from '@/components/ClimbDetail'
+import { NoMatchBadge } from '@/components/NoMatchBadge'
+import { climbKey, onSelectClimbRequest, useOnBoard } from '@/lib/on-board'
 import { SW_CACHED_HEADER, useOnReconnect } from '@/lib/online'
 
 const OFFLINE_MESSAGE = "You're offline. Climbs will load when you're back online."
@@ -22,6 +40,42 @@ const OFFLINE_MESSAGE = "You're offline. Climbs will load when you're back onlin
 export { buildClimbHref }
 
 const PAGE_SIZE = 25
+const LIST_ID = 'climbs'
+const SPLIT_QUERY = '(min-width: 1024px)'
+const SPLIT_SELECTED_KEY = 'kb:split-selected'
+
+type ListData = { climbs: Climb[]; total: number; meta: MetaInfo | null; fromCache: boolean }
+
+/** Desktop: list on the left, the opened climb on the right. */
+function useSplitView(): boolean {
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia(SPLIT_QUERY)
+    const apply = () => setOn(mq.matches)
+    apply()
+    mq.addEventListener('change', apply)
+    return () => mq.removeEventListener('change', apply)
+  }, [])
+  return on
+}
+
+function readSplitSelected(): Climb | null {
+  try {
+    const raw = sessionStorage.getItem(SPLIT_SELECTED_KEY)
+    return raw ? (JSON.parse(raw) as Climb) : null
+  } catch {
+    return null
+  }
+}
+
+function writeSplitSelected(climb: Climb | null): void {
+  try {
+    if (climb) sessionStorage.setItem(SPLIT_SELECTED_KEY, JSON.stringify(climb))
+    else sessionStorage.removeItem(SPLIT_SELECTED_KEY)
+  } catch {
+    /* private mode */
+  }
+}
 const DEFAULT_MIN_DIFF = 10
 const DEFAULT_MAX_DIFF = 33
 const DEFAULT_ANGLE = 40
@@ -185,13 +239,38 @@ function ClimbListInner() {
     [],
   )
 
-  const [climbs, setClimbs] = useState<Climb[]>([])
-  const [total, setTotal] = useState(0)
-  const [meta, setMeta] = useState<MetaInfo | null>(null)
-  const [loading, setLoading] = useState(true)
+  // Coming back from a climb: same rows and scroll, no refetch from the top.
+  const [snapshot] = useState(() =>
+    readListSnapshot<ListData>(LIST_ID, filtersToSearchParams(initial).toString()),
+  )
+  const [climbs, setClimbs] = useState<Climb[]>(() => snapshot?.data.climbs ?? [])
+  const [total, setTotal] = useState(() => snapshot?.data.total ?? 0)
+  const [meta, setMeta] = useState<MetaInfo | null>(() => snapshot?.data.meta ?? null)
+  const [loading, setLoading] = useState(!snapshot)
   const [error, setError] = useState<string | null>(null)
   /** List came from the service worker cache (offline / slow network). */
-  const [fromCache, setFromCache] = useState(false)
+  const [fromCache, setFromCache] = useState(() => snapshot?.data.fromCache ?? false)
+  const skipFirstLoad = useRef(!!snapshot)
+
+  const split = useSplitView()
+  const onBoard = useOnBoard()
+  const [selected, setSelectedState] = useState<Climb | null>(null)
+  const setSelected = useCallback((climb: Climb | null) => {
+    setSelectedState(climb)
+    writeSplitSelected(climb)
+  }, [])
+  useEffect(() => {
+    setSelectedState(readSplitSelected())
+    return onSelectClimbRequest((climb) => setSelected(climb))
+  }, [setSelected])
+
+  useLayoutEffect(() => {
+    if (!snapshot?.scrollY) return
+    window.scrollTo(0, snapshot.scrollY)
+    // Next may adjust scroll after the route commits; settle on ours.
+    const id = requestAnimationFrame(() => window.scrollTo(0, snapshot.scrollY))
+    return () => cancelAnimationFrame(id)
+  }, [snapshot])
   const [advancedOpen, setAdvancedOpen] = useState(
     () => initial.minQuality > 0,
   )
@@ -449,10 +528,17 @@ function ClimbListInner() {
       const data = await res.json()
       if (data.offline) throw new Error(OFFLINE_MESSAGE)
       if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
-      setFromCache(res.headers.get(SW_CACHED_HEADER) === '1')
+      const cached = res.headers.get(SW_CACHED_HEADER) === '1'
+      setFromCache(cached)
       setClimbs(data.climbs as Climb[])
       setTotal(data.results_count as number)
       setMeta((data.meta as MetaInfo) ?? null)
+      saveListSnapshot<ListData>(LIST_ID, listQs, {
+        climbs: data.climbs as Climb[],
+        total: data.results_count as number,
+        meta: (data.meta as MetaInfo) ?? null,
+        fromCache: cached,
+      })
     } catch (e) {
       setFromCache(false)
       setError(
@@ -479,9 +565,14 @@ function ClimbListInner() {
     maxDiffQ,
     minQuality,
     climbKind,
+    listQs,
   ])
 
   useEffect(() => {
+    if (skipFirstLoad.current) {
+      skipFirstLoad.current = false
+      return
+    }
     void load()
   }, [load])
 
@@ -610,7 +701,7 @@ function ClimbListInner() {
       </div>
     ) : null
 
-  return (
+  const list = (
     <div className="flex flex-col gap-5">
       {/* Filters card — search always visible; extras unmount when collapsed (no gap) */}
       <section className="ui-card-sticky">
@@ -962,6 +1053,9 @@ function ClimbListInner() {
             key={`${climb.id}-${climb.angle}`}
             climb={climb}
             listQs={listQs}
+            onSelect={split ? setSelected : undefined}
+            active={split && !!selected && climbKey(selected) === climbKey(climb)}
+            onBoard={onBoard?.key === climbKey(climb)}
           />
         ))}
 
@@ -997,20 +1091,94 @@ function ClimbListInner() {
       )}
     </div>
   )
+
+  if (!split) return list
+
+  const shown = selected ?? onBoard?.climb ?? null
+  return (
+    <div className="climb-split">
+      <div className="climb-split-list">{list}</div>
+      <aside className="climb-split-pane" aria-label="Selected climb">
+        {shown ? (
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center justify-between gap-3 text-xs">
+              <span className="text-faint">
+                {selected ? 'Selected climb' : 'On the board'}
+              </span>
+              <span className="flex items-center gap-3">
+                <Link href={buildClimbHref(shown, listQs)} className="ui-link">
+                  Full page ↗
+                </Link>
+                {selected && (
+                  <button
+                    type="button"
+                    onClick={() => setSelected(null)}
+                    className="text-faint transition hover:text-ink"
+                    aria-label="Close"
+                    title="Close"
+                  >
+                    ✕
+                  </button>
+                )}
+              </span>
+            </div>
+            <ClimbDetail key={climbKey(shown)} climb={shown} compact />
+          </div>
+        ) : (
+          <div className="ui-empty climb-split-empty">
+            <p className="text-sm font-medium text-ink-soft">Pick a climb</p>
+            <p className="mt-1.5 text-xs text-faint">
+              It opens here, next to the list. The board keeps showing what you lit until you
+              switch.
+            </p>
+          </div>
+        )}
+      </aside>
+    </div>
+  )
 }
 
 function isRouteClimb(climb: Climb): boolean {
   return (climb.frameCount != null && climb.frameCount > 1) || climb.frames.includes(',"')
 }
 
-function ClimbRow({ climb, listQs }: { climb: Climb; listQs: string }) {
+function ClimbRow({
+  climb,
+  listQs,
+  onSelect,
+  active = false,
+  onBoard = false,
+}: {
+  climb: Climb
+  listQs: string
+  /** Desktop split view: open in the side pane instead of navigating. */
+  onSelect?: (climb: Climb) => void
+  active?: boolean
+  /** Lit on the board right now. */
+  onBoard?: boolean
+}) {
   const href = buildClimbHref(climb, listQs)
   const tone = gradeTone(climb.difficulty ?? null)
   const quality =
     climb.quality != null && climb.quality > 0 ? climb.quality.toFixed(1) : null
 
+  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+    if (onSelect) {
+      e.preventDefault()
+      onSelect(climb)
+      return
+    }
+    markOpenedFromList(LIST_ID, href)
+  }
+
   return (
-    <Link href={href} className="climb-row">
+    <Link
+      href={href}
+      onClick={onClick}
+      className={active ? 'climb-row climb-row-active' : 'climb-row'}
+      aria-current={active ? 'true' : undefined}
+    >
       <div className="min-w-0 flex-1">
         <h2 className="truncate text-[15px] font-semibold leading-snug text-ink transition group-hover:text-accent sm:text-base">
           {climb.name}
@@ -1029,6 +1197,7 @@ function ClimbRow({ climb, listQs }: { climb: Climb; listQs: string }) {
               ★ {quality}
             </span>
           )}
+          {climb.noMatch && <NoMatchBadge />}
           {isRouteClimb(climb) ? (
             <>
               {climb.moveCount != null && climb.moveCount > 0 && (
@@ -1068,6 +1237,12 @@ function ClimbRow({ climb, listQs }: { climb: Climb; listQs: string }) {
           <span className="text-[11px] font-medium text-faint">
             @{climb.angle}°
           </span>
+          {onBoard && (
+            <span className="on-board-tag" title="Lit on the board now">
+              <span className="on-board-dot" aria-hidden />
+              on board
+            </span>
+          )}
           {isRouteClimb(climb) && (
             <span className="text-[10px] font-semibold text-accent/90">
               route

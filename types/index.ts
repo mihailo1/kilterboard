@@ -43,6 +43,8 @@ export interface Climb {
   /** Number of Aurora frames (1 = boulder). */
   frameCount?: number
   publishedAt?: string | null
+  /** Setter marked "No matching": never put both hands on the same hold. */
+  noMatch?: boolean
 }
 
 export type BluetoothStatus =

@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import type { BoardHold, BluetoothStatus } from '@/types'
 import { holdsToLedPlacements } from '@/lib/aurora/board'
@@ -17,17 +18,25 @@ import {
   IOS_WEBBLE_APP_STORE_URL,
   waitForWebBluetooth,
 } from '@/lib/aurora/ble-env'
+import { requestSelectClimb, setOnBoard, useOnBoard, type OnBoardItem } from '@/lib/on-board'
 
 interface BluetoothSetProps {
   holds: BoardHold[]
   climbName?: string
+  /**
+   * Catalog climb shown here. With it the button says whether the board shows
+   * this climb or another one ("Switch board to this climb"). Without it
+   * (Set, Hold AR) the lit holds are recorded as a custom set.
+   */
+  boardItem?: Omit<OnBoardItem, 'at'>
 }
 
 /**
  * Connect & light holds using @hangtime/grip-connect AuroraBoard
  * (same approach as examples/aurora setupDevice).
  */
-export function BluetoothSet({ holds, climbName }: BluetoothSetProps) {
+export function BluetoothSet({ holds, climbName, boardItem }: BluetoothSetProps) {
+  const onBoard = useOnBoard()
   const [status, setStatus] = useState<BluetoothStatus>('idle')
   const [deviceName, setDeviceName] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -75,6 +84,14 @@ export function BluetoothSet({ holds, climbName }: BluetoothSetProps) {
       }
       setDeviceName(getDeviceName())
       setStatus('connected')
+      if (holds.length === 0) setOnBoard(null)
+      else if (boardItem) setOnBoard(boardItem)
+      else
+        setOnBoard({
+          key: `custom:${location.pathname}${location.search}`,
+          name: climbName || 'Custom holds',
+          href: `${location.pathname}${location.search}`,
+        })
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Bluetooth failed'
       if (/cancel|choos|NotFound/i.test(message)) {
@@ -84,7 +101,7 @@ export function BluetoothSet({ holds, climbName }: BluetoothSetProps) {
       setError(message)
       setStatus('error')
     }
-  }, [holds, env])
+  }, [holds, env, boardItem, climbName])
 
   const handleClear = useCallback(async () => {
     if (!isBoardConnected()) return
@@ -92,6 +109,7 @@ export function BluetoothSet({ holds, climbName }: BluetoothSetProps) {
     setStatus('setting')
     try {
       await clearLeds()
+      setOnBoard(null)
       setStatus('connected')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to clear')
@@ -108,6 +126,9 @@ export function BluetoothSet({ holds, climbName }: BluetoothSetProps) {
 
   const busy = status === 'connecting' || status === 'setting'
   const connected = status === 'connected' || (status === 'setting' && !!deviceName)
+  /** Catalog climb only: is it the one lit on the board? */
+  const isThisOnBoard = !!boardItem && onBoard?.key === boardItem.key
+  const otherOnBoard = boardItem && onBoard && !isThisOnBoard ? onBoard : null
 
   if (env && env !== 'supported') {
     return <BluetoothUnavailable env={env} />
@@ -132,7 +153,11 @@ export function BluetoothSet({ holds, climbName }: BluetoothSetProps) {
             : connected
               ? holds.length === 0
                 ? 'Clear board'
-                : `Set${climbName ? ` “${climbName}”` : ''}`
+                : otherOnBoard
+                  ? 'Switch board to this climb'
+                  : isThisOnBoard
+                    ? 'Send again'
+                    : `Set${climbName ? ` “${climbName}”` : ''}`
               : holds.length === 0
                 ? 'Connect'
                 : 'Connect & Set'}
@@ -160,6 +185,21 @@ export function BluetoothSet({ holds, climbName }: BluetoothSetProps) {
         )}
       </div>
 
+      {(isThisOnBoard || otherOnBoard) && (
+        <p className="on-board-note">
+          <span className={isThisOnBoard ? 'on-board-dot' : 'on-board-dot on-board-dot-other'} aria-hidden />
+          {isThisOnBoard ? (
+            <span>This climb is on the board.</span>
+          ) : (
+            <span>
+              Board shows{' '}
+              <OnBoardLink item={otherOnBoard!} />
+              . It stays lit until you switch.
+            </span>
+          )}
+        </p>
+      )}
+
       <p className="text-xs text-muted">
         {deviceName ? (
           <>
@@ -181,6 +221,37 @@ export function BluetoothSet({ holds, climbName }: BluetoothSetProps) {
         </p>
       )}
     </div>
+  )
+}
+
+function OnBoardLink({ item }: { item: OnBoardItem }) {
+  const label = (
+    <>
+      “{item.name}”{item.grade ? ` ${item.grade}` : ''}
+    </>
+  )
+  // Desktop split view: open it in the side pane instead of leaving the list.
+  if (item.climb) {
+    const climb = item.climb
+    return (
+      <Link
+        href={item.href}
+        className="font-medium text-ink underline underline-offset-2"
+        onClick={(e) => {
+          if (window.matchMedia('(min-width: 1024px)').matches && location.pathname === '/') {
+            e.preventDefault()
+            requestSelectClimb(climb)
+          }
+        }}
+      >
+        {label}
+      </Link>
+    )
+  }
+  return (
+    <Link href={item.href} className="font-medium text-ink underline underline-offset-2">
+      {label}
+    </Link>
   )
 }
 

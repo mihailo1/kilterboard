@@ -102,6 +102,7 @@ let cachedDb: DatabaseSync | null = null
 let cachedPath: string | null = null
 let ensurePromise: Promise<string> | null = null
 let hasExtraCols: boolean | null = null
+let hasNoMatchCol = false
 
 function openDb(dbFile: string): DatabaseSync {
   if (cachedDb && cachedPath === dbFile) return cachedDb
@@ -190,10 +191,21 @@ function searchRowsHasExtras(db: DatabaseSync): boolean {
     const names = new Set(cols.map((c) => c.name))
     hasExtraCols =
       names.has('hold_count') && names.has('frame_count') && names.has('is_route')
+    hasNoMatchCol = names.has('no_match')
   } catch {
     hasExtraCols = false
+    hasNoMatchCol = false
   }
   return hasExtraCols
+}
+
+/** `, r.hold_count, …` for SELECTs; older slim DBs lack some columns. */
+function extraSelect(db: DatabaseSync): string {
+  const extras = searchRowsHasExtras(db)
+  return (
+    (extras ? ', r.hold_count, r.frame_count, r.is_route' : '') +
+    (hasNoMatchCol ? ', r.no_match' : '')
+  )
 }
 
 export function getBoardseshMeta(): BoardseshMeta | null {
@@ -331,9 +343,7 @@ export function searchClimbs(params: SearchParams = {}): SearchResult {
     .prepare(`SELECT COUNT(*) AS n FROM search_rows r WHERE ${whereSql}`)
     .get(filterBinds) as { n: number }
 
-  const selectExtras = extras
-    ? ', r.hold_count, r.frame_count, r.is_route'
-    : ''
+  const selectExtras = extraSelect(db)
 
   const rows = db
     .prepare(
@@ -380,6 +390,7 @@ type SearchRow = {
     hold_count?: number | null
     frame_count?: number | null
     is_route?: number | null
+    no_match?: number | null
   }
 
 function rowToClimb(r: SearchRow): Climb {
@@ -410,6 +421,7 @@ function rowToClimb(r: SearchRow): Climb {
       moveCount: isRoute ? holdCount : undefined,
       frameCount: frameCount != null && frameCount > 0 ? frameCount : undefined,
       publishedAt: r.published_at,
+      noMatch: r.no_match === 1 ? true : undefined,
       source: 'boardsesh',
     }
   }
@@ -436,8 +448,7 @@ export function newClimbsSince(
     )
     .get({ since }) as { n: number }
 
-  const extras = searchRowsHasExtras(db)
-  const selectExtras = extras ? ', r.hold_count, r.frame_count, r.is_route' : ''
+  const selectExtras = extraSelect(db)
   const cap = Math.min(Math.max(limit, 1), 20)
   // SQLite: bare columns come from the row that holds MAX(...) in each group.
   const rows = db

@@ -1,7 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { BoardHold } from '@/types'
+import type { BoardHold, Climb } from '@/types'
+import { buildClimbHref, readStoredListQuery } from '@/lib/climb-list-url'
+import { climbKey, onBoardFromClimb, useOnBoard } from '@/lib/on-board'
 import { parseFrameSequence } from '@/lib/aurora/board'
 import { KilterBoard } from '@/components/KilterBoard'
 import { BluetoothSet } from '@/components/BluetoothSet'
@@ -46,6 +48,8 @@ interface FramePlayerProps {
   climbName?: string
   /** When false, only Connect + frame transport (no second board). Default true. */
   showBoard?: boolean
+  /** Catalog climb: enables "Switch board to this climb" and the On board bar. */
+  climb?: Climb
 }
 
 function fmtClock(ms: number): string {
@@ -324,7 +328,14 @@ export function FramePlayer({
   frames,
   climbName,
   showBoard = true,
+  climb,
 }: FramePlayerProps) {
+  const onBoard = useOnBoard()
+  const boardItem = useMemo(
+    () => (climb ? onBoardFromClimb(climb, buildClimbHref(climb, readStoredListQuery())) : undefined),
+    [climb],
+  )
+  const isOnBoard = !!climb && onBoard?.key === climbKey(climb)
   const sequence = useMemo(() => parseFrameSequence(frames), [frames])
   const total = sequence.length
   const multi = total > 1
@@ -405,18 +416,24 @@ export function FramePlayer({
     return () => window.clearTimeout(id)
   }, [playing, safeIndex, paceMs, multi, total, loopMode, direction, ivPhase])
 
-  // Push current frame to board when connected (optional)
-  const lastPushed = useRef<string>('')
+  // Frame changes re-light the board, but only while this climb is the one on
+  // it. Opening a climb never touches the LEDs: the board keeps showing the
+  // last climb until the user taps Set / Switch.
+  const lastPushed = useRef<string | null>(null)
   useEffect(() => {
-    if (!pushBle || !isBoardConnected()) return
-    const key = `${safeIndex}:${holds.map((h) => `${h.placementId}:${h.roleId}`).join(',')}`
-    if (key === lastPushed.current) return
+    const key = `${frames}|${safeIndex}`
+    if (lastPushed.current === null || key === lastPushed.current) {
+      lastPushed.current = key
+      return
+    }
     lastPushed.current = key
+    if (!pushBle || !isBoardConnected()) return
+    if (climb && !isOnBoard) return
     const placements = holdsToLedPlacements(holds)
     void setLeds(placements).catch(() => {
       /* user can re-Set manually */
     })
-  }, [holds, safeIndex, pushBle])
+  }, [holds, safeIndex, pushBle, frames, climb, isOnBoard])
 
   const roleCounts = useMemo(() => {
     return holds.reduce(
@@ -565,7 +582,7 @@ export function FramePlayer({
     <div className="flex flex-col gap-4">
       <section className="ui-card space-y-1 p-4 sm:p-5">
         <h2 className="ui-label mb-3 !flex-row">Light on board</h2>
-        <BluetoothSet holds={holds} climbName={climbName} />
+        <BluetoothSet holds={holds} climbName={climbName} boardItem={boardItem} />
         {multi && (
           <label className="mt-4 flex cursor-pointer items-center gap-2 text-xs text-muted">
             <input
@@ -574,7 +591,7 @@ export function FramePlayer({
               onChange={(e) => setPushBle(e.target.checked)}
               className="rounded border-border bg-surface-2 text-accent focus:ring-accent/40"
             />
-            Auto-update LEDs when frame changes (if connected)
+            Auto-update LEDs when frame changes (while this climb is on the board)
           </label>
         )}
       </section>

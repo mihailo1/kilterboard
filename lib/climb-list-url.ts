@@ -80,6 +80,60 @@ export function buildClimbHref(climb: Climb, listQs = ''): string {
   if (climb.setter) qs.set('setter', climb.setter)
   if (climb.ascents != null)
     qs.set('notes', `${climb.ascents.toLocaleString()} ascents`)
+  if (climb.noMatch) qs.set('nm', '1')
   if (listQs) qs.set('from', listQs)
   return `/climb/${climb.id}?${qs.toString()}`
+}
+
+/* ——— Back to the list where you left it ——— */
+
+/**
+ * Last list the user opened a climb from (client-side, survives navigation
+ * inside the app, gone on reload). Back from the climb then restores the same
+ * rows and scroll position instead of refetching from the top.
+ */
+export interface ListSnapshot<T> {
+  qs: string
+  data: T
+  scrollY: number
+  at: number
+}
+
+const snapshots = new Map<string, ListSnapshot<unknown>>()
+/** Climb URL opened from a list row (pathname + search). */
+let openedFromList: string | null = null
+
+export function saveListSnapshot<T>(list: string, qs: string, data: T): void {
+  const prev = snapshots.get(list)
+  snapshots.set(list, { qs, data, scrollY: prev?.qs === qs ? prev.scrollY : 0, at: Date.now() })
+}
+
+/** Called when a row is tapped: remember scroll and that Back may use history. */
+export function markOpenedFromList(list: string, climbHref: string): void {
+  const snap = snapshots.get(list)
+  if (snap) snap.scrollY = window.scrollY
+  openedFromList = climbHref
+}
+
+export function readListSnapshot<T>(list: string, qs: string, maxAgeMs = 10 * 60 * 1000) {
+  const snap = snapshots.get(list) as ListSnapshot<T> | undefined
+  if (!snap || snap.qs !== qs || Date.now() - snap.at > maxAgeMs) return null
+  return snap
+}
+
+/** This climb page was opened straight from a list row (history back = the list). */
+export function cameFromList(): boolean {
+  if (!openedFromList) return false
+  const norm = (u: string) => {
+    try {
+      return decodeURIComponent(u.replace(/\+/g, ' '))
+    } catch {
+      return u
+    }
+  }
+  return norm(`${location.pathname}${location.search}`) === norm(openedFromList)
+}
+
+export function clearCameFromList(): void {
+  openedFromList = null
 }

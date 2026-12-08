@@ -1,9 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { BackToClimbs } from '@/components/BackToClimbs'
-import { FramePlayer } from '@/components/FramePlayer'
-import { OpenInSetButton } from '@/components/OpenInSetButton'
-import { getBoardMeta, frameCount } from '@/lib/aurora/board'
+import { ClimbDetail } from '@/components/ClimbDetail'
 import { getClimbById } from '@/lib/climbs'
 import type { Climb } from '@/types'
 
@@ -34,6 +32,7 @@ function climbFromQuery(
     frames,
     setter: first(sp.setter),
     notes: first(sp.notes),
+    noMatch: first(sp.nm) === '1' || undefined,
     source: 'boardsesh',
   }
 }
@@ -43,7 +42,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const sp = await searchParams
   const climb = climbFromQuery(id, sp) ?? getClimbById(id)
   return {
-    title: climb ? `${climb.name} · Kilterboard` : 'Climb · Kilterboard',
+    title: climb ? climb.name : 'Climb',
   }
 }
 
@@ -53,40 +52,18 @@ export default async function ClimbPage({ params, searchParams }: PageProps) {
   const climb = climbFromQuery(id, sp) ?? getClimbById(id)
   if (!climb) notFound()
 
-  const meta = getBoardMeta()
-  const frames = climb.frames ?? ''
-  const nFrames = frameCount(frames)
-
   const from = first(sp.from)
 
   return (
     <main className="ui-shell">
-      <div>
+      <div className="climb-back-bar">
         <BackToClimbs from={from} />
+        <span className="climb-back-bar-title" aria-hidden>
+          {climb.name}
+        </span>
       </div>
 
-      <header className="app-header space-y-3">
-        <h1 className="app-header-title text-2xl sm:text-3xl">{climb.name}</h1>
-        {climb.notes && <p className="text-sm text-muted">{climb.notes}</p>}
-        <div className="flex flex-wrap items-center gap-2 pt-0.5">
-          <span className="rounded-full bg-accent-soft px-3 py-1 text-sm font-bold text-accent ring-1 ring-accent/25">
-            {climb.grade}
-          </span>
-          <span className="ui-badge">@{climb.angle}°</span>
-          {climb.setter && <span className="ui-badge">{climb.setter}</span>}
-          {nFrames > 1 && (
-            <span className="rounded-full bg-accent-soft/60 px-3 py-1 text-sm font-medium text-accent ring-1 ring-accent/20">
-              {nFrames} frames
-            </span>
-          )}
-        </div>
-        <p className="ui-meta">
-          {meta.layoutName} · {meta.sizeName}
-        </p>
-        <OpenInSetButton name={climb.name} frames={frames} />
-      </header>
-
-      <FramePlayer frames={frames} climbName={climb.name} />
+      <ClimbDetail climb={climb} />
 
       <p className="ui-meta leading-relaxed">
         Catalog:{' '}

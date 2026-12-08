@@ -27,7 +27,7 @@ function HomeShellInner() {
   const mode: HomeMode = searchParams.get('mode') === 'set' ? 'set' : 'climbs'
 
   return (
-    <main className="ui-shell">
+    <main className={mode === 'climbs' ? 'ui-shell ui-shell-split' : 'ui-shell'}>
       <header className="app-header">
         <AppBrand title={mode === 'set' ? 'Set' : 'Climbs'} />
       </header>

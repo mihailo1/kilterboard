@@ -1,8 +1,11 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import {
+  cameFromList,
+  clearCameFromList,
   listBackLabel,
   listHrefFromQuery,
   readStoredListQuery,
@@ -16,6 +19,7 @@ interface BackToClimbsProps {
 
 /** Back to list — restores prior filters via `from` or sessionStorage. */
 export function BackToClimbs({ from }: BackToClimbsProps) {
+  const router = useRouter()
   const [href, setHref] = useState(() => listHrefFromQuery(from))
   const [label, setLabel] = useState(() => listBackLabel(from))
 
@@ -34,7 +38,19 @@ export function BackToClimbs({ from }: BackToClimbsProps) {
   }, [from])
 
   return (
-    <Link href={href} className="ui-link inline-flex items-center gap-1.5 text-sm">
+    <Link
+      href={href}
+      className="ui-link inline-flex items-center gap-1.5 text-sm"
+      onClick={(e) => {
+        // Opened from the list in this tab: go back in history so the list
+        // comes back with the same rows and scroll position.
+        if (cameFromList() && window.history.length > 1) {
+          e.preventDefault()
+          clearCameFromList()
+          router.back()
+        }
+      }}
+    >
       <span aria-hidden>←</span> {label}
     </Link>
   )

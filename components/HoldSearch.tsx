@@ -16,7 +16,8 @@ import { writeStoredListQuery } from '@/lib/climb-list-url'
 import { SW_CACHED_HEADER, useOnReconnect } from '@/lib/online'
 
 const OFFLINE_MESSAGE = "You're offline. Climbs will load when you're back online."
-import { buildClimbHref } from '@/lib/climb-list-url'
+import { buildClimbHref, markOpenedFromList } from '@/lib/climb-list-url'
+import { NoMatchBadge } from '@/components/NoMatchBadge'
 
 const PAGE_SIZE = 25
 const DEFAULT_MIN_DIFF = 10
@@ -762,7 +763,7 @@ function HoldClimbRow({ climb, listQs }: { climb: Climb; listQs: string }) {
     climb.quality != null && climb.quality > 0 ? climb.quality.toFixed(1) : null
 
   return (
-    <Link href={href} className="climb-row">
+    <Link href={href} className="climb-row" onClick={() => markOpenedFromList('holds', href)}>
       <div className="min-w-0 flex-1">
         <h2 className="truncate text-[15px] font-semibold text-ink group-hover:text-accent sm:text-base">
           {climb.name}
@@ -786,6 +787,7 @@ function HoldClimbRow({ climb, listQs }: { climb: Climb; listQs: string }) {
               {climb.holdCount} holds
             </span>
           )}
+          {climb.noMatch && <NoMatchBadge />}
         </div>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-2">

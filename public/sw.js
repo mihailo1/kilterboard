@@ -15,7 +15,7 @@
  * friends are network-first and fall back to the last answer for the same
  * query (marked with the x-kb-cached header so the UI can say so).
  */
-const VERSION = "1.3.0";
+const VERSION = "1.4.0";
 // true: this release takes over on its own and reloads open pages, with no
 // "Update" banner. Must equal `silent` on the newest entry in lib/changelog.ts
 // (next.config.ts fails the build otherwise). Set back to false afterwards.

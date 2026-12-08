@@ -42,6 +42,16 @@ const BOARD_TYPE = 'kilter'
 const LAYOUT_ID = 1
 /** 12×12 with kickboard — matches board viewer / Kilter Lookup product_size_id_10 */
 const SIZE_ID = 10
+/**
+ * Setter flag "No matching" (hands may not share a hold). Newer snapshots carry
+ * it in `characteristics` (["no_match"]); the Kilter app writes "No matching."
+ * into the description, so check both.
+ */
+const NO_MATCH_SQL = `(COALESCE(c.characteristics, '') LIKE '%no_match%'
+  OR lower(COALESCE(c.description, '')) LIKE 'no match%'
+  OR lower(COALESCE(c.description, '')) LIKE '%no matching%')`
+/** Bump when search_rows gains columns: a local DB without them is rebuilt. */
+const REQUIRED_COLUMNS = ['hold_count', 'frame_count', 'is_route', 'no_match']
 const KEEP_FULL = process.argv.includes('--keep-full')
 const FORCE = process.argv.includes('--force')
 const CHECK_ONLY = process.argv.includes('--check-only')
@@ -147,7 +157,12 @@ function readLocalProvenance() {
     try {
       const db = new DatabaseSync(subsetPath, { readOnly: true })
       const row = db.prepare('SELECT built_at FROM meta LIMIT 1').get()
+      const cols = new Set(db.prepare('PRAGMA table_info(search_rows)').all().map((c) => c.name))
       db.close()
+      if (REQUIRED_COLUMNS.some((c) => !cols.has(c))) {
+        console.log('Local DB has an older search_rows schema — rebuilding')
+        return { hasDb: false, builtAt: null, key: null, source: null }
+      }
       if (row?.built_at) {
         builtAt = String(row.built_at)
         source = 'meta'
@@ -195,7 +210,8 @@ function buildSlimSubset(fullPath, subsetPath, entry) {
       c.setter_username AS setter,
       c.frames,
       c.created_at,
-      c.published_at
+      c.published_at,
+      ${NO_MATCH_SQL} AS no_match
     FROM board_climbs c, json_each(c.compatible_size_ids) j
     WHERE j.value = ${SIZE_ID}
       AND c.is_listed = 1
@@ -241,7 +257,8 @@ function buildSlimSubset(fullPath, subsetPath, entry) {
       quality REAL,
       hold_count INTEGER,
       frame_count INTEGER,
-      is_route INTEGER
+      is_route INTEGER,
+      no_match INTEGER
     );
     CREATE TABLE meta (
       source TEXT,
@@ -274,14 +291,14 @@ function buildSlimSubset(fullPath, subsetPath, entry) {
 
   const insert = out.prepare(
     `INSERT INTO search_rows
-     (uuid, name, setter, frames, published_at, created_at, angle, difficulty, ascents, quality, hold_count, frame_count, is_route)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     (uuid, name, setter, frames, published_at, created_at, angle, difficulty, ascents, quality, hold_count, frame_count, is_route, no_match)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
 
   const rows = mid
     .prepare(
       `SELECT
-         c.uuid, c.name, c.setter, c.frames, c.published_at, c.created_at,
+         c.uuid, c.name, c.setter, c.frames, c.published_at, c.created_at, c.no_match,
          s.angle,
          s.display_difficulty AS difficulty,
          s.ascensionist_count AS ascents,
@@ -312,6 +329,7 @@ function buildSlimSubset(fullPath, subsetPath, entry) {
       holdCount,
       frameCount,
       isRoute,
+      r.no_match ? 1 : 0,
     )
     searchCount++
   }

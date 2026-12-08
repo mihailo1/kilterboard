@@ -15,6 +15,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.4.0',
+    title: 'Browse while the board stays lit',
+    items: [
+      'Opening another climb no longer changes the board. Tap “Switch board to this climb” when you want it lit',
+      'A bar above the menu shows what is on the board right now. Tap it to jump back',
+      'On a computer the climb opens next to the list, so the list stays in place',
+      'Back from a climb returns to the same spot in the list',
+      'New “No match” badge on climbs where both hands may not share a hold',
+    ],
+  },
+  {
     version: '1.3.0',
     title: 'Hold AR v2: better generated climbs',
     items: [
