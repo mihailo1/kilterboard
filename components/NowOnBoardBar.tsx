@@ -8,9 +8,10 @@ import { useOnBoard } from '@/lib/on-board'
 
 /**
  * "Now on the board" bar above the dock, like a mini player: shows the climb
- * that is lit right now on every screen except that climb's own page, so you
- * can browse other climbs and jump back in one tap.
- * On the desktop climbs list the side pane shows it instead.
+ * that is lit right now, so you can browse other climbs and jump back in one
+ * tap. On phones it is on every screen; on that climb's own page a tap scrolls
+ * to the top. On desktop its own page and the climbs list (which has the side
+ * pane) go without it.
  */
 export function NowOnBoardBar() {
   return (
@@ -47,7 +48,7 @@ function Bar() {
     (item.climb
       ? (searchParams.get('angle') ?? '') === String(item.angle ?? '')
       : searchParams.get('mode') === target.searchParams.get('mode'))
-  const hidden = !item || onItsPage || (wide && onClimbsHome)
+  const hidden = !item || (wide && (onItsPage || onClimbsHome))
 
   // Lets fixed chips/notices and the page bottom padding make room for the bar.
   useEffect(() => {
@@ -63,7 +64,16 @@ function Bar() {
 
   return (
     <div className="on-board-bar" role="status">
-      <Link href={item.href} className="on-board-bar-inner" aria-label={`On the board: ${item.name}. Open`}>
+      <Link
+        href={item.href}
+        className="on-board-bar-inner"
+        aria-label={`On the board: ${item.name}. ${onItsPage ? 'Scroll to top' : 'Open'}`}
+        onClick={(e) => {
+          if (!onItsPage) return
+          e.preventDefault()
+          window.scrollTo({ top: 0, behavior: 'smooth' })
+        }}
+      >
         <span className="on-board-bar-icon" aria-hidden>
           <span className="on-board-dot" />
         </span>
@@ -79,7 +89,7 @@ function Bar() {
         {item.grade && <span className="on-board-bar-grade">{item.grade}</span>}
         {item.angle != null && <span className="text-[11px] text-faint">@{item.angle}°</span>}
         <span className="text-faint" aria-hidden>
-          ›
+          {onItsPage ? '↑' : '›'}
         </span>
       </Link>
     </div>

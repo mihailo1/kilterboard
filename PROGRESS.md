@@ -15,6 +15,15 @@
 
 ---
 
+## 2026-12-25 — v1.5.0 Pinned climbs, on-board bar on phones
+
+- Pins: up to six climbs, rows 1 / 2 / 3 / 2+2 / 3+2 / 3+3, on every screen above the content. Pin button on the climb page and in the desktop side pane (a tap on a tile opens the climb there)
+- `NowOnBoardBar` on phones also shows on the lit climb's own page (tap scrolls to top). It used to hide there, so right after "Connect & Set" nothing appeared
+- The on-board record is written when the lights are sent and undone if the write fails. Before, a write that never confirms left no record and no bar
+- Set: the sticky palette makes room for the bar (they overlapped)
+- Climbs list: Back to a scrolled list keeps the filters collapsed; they reopened and shifted the rows
+- Checked with a mocked `navigator.bluetooth` only (ok / rejected / never confirmed), not on a phone with a real board
+
 ## 2026-12-25 — Boardsesh catalog source moved
 
 - Boardsesh left Tigris for Cloudflare R2: the old `*.t3.tigrisfiles.io` manifest froze on **2026-10-03** and returns **403** since 2026-12-21, which broke the refresh workflow and would fail any Vercel build. Now `https://snapshots.boardsesh.com/board-snapshots/v1-gzip/manifest.json`

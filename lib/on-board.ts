@@ -60,8 +60,9 @@ export function getOnBoard(): OnBoardItem | null {
   return read()
 }
 
-export function setOnBoard(item: Omit<OnBoardItem, 'at'> | null): void {
-  const next = item ? { ...item, at: Date.now() } : null
+/** `at` defaults to now; pass a full item to put an earlier record back as is. */
+export function setOnBoard(item: (Omit<OnBoardItem, 'at'> & { at?: number }) | null): void {
+  const next = item ? { ...item, at: item.at ?? Date.now() } : null
   cached = next
   try {
     if (next) {

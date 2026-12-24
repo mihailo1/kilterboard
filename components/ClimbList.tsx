@@ -43,6 +43,8 @@ const PAGE_SIZE = 25
 const LIST_ID = 'climbs'
 const SPLIT_QUERY = '(min-width: 1024px)'
 const SPLIT_SELECTED_KEY = 'kb:split-selected'
+/** Scrolling down past this collapses the extra filters. */
+const FILTERS_COLLAPSE_Y = 140
 
 type ListData = { climbs: Climb[]; total: number; meta: MetaInfo | null; fromCache: boolean }
 
@@ -275,8 +277,12 @@ function ClimbListInner() {
     () => initial.minQuality > 0,
   )
   /** Extra filters (type/angle/grade/…) expanded; auto-collapses on scroll down */
-  const [filtersOpen, setFiltersOpen] = useState(true)
-  const filtersOpenRef = useRef(true)
+  const [filtersOpen, setFiltersOpen] = useState(
+    // Back to a scrolled list: they were collapsed there. Opening them would
+    // push the rows down and lose the place.
+    () => !(snapshot && snapshot.scrollY > FILTERS_COLLAPSE_Y),
+  )
+  const filtersOpenRef = useRef(filtersOpen)
   /** User manually opened — stay open until they close or leave top */
   const filtersPinnedOpen = useRef(false)
   /** User manually closed (incl. at scroll≈0) — don’t flash open on first pixel of scroll */
@@ -400,7 +406,7 @@ function ClimbListInner() {
 
       if (filtersPinnedOpen.current) return
 
-      if (delta > 6 && y > 140) {
+      if (delta > 6 && y > FILTERS_COLLAPSE_Y) {
         setFiltersOpenStable(false)
       }
     }

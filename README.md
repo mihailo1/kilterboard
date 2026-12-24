@@ -1,6 +1,6 @@
 # Kilterboard
 
-**v1.1.6** — Web app for the [Kilter Board](https://settercloset.com/pages/kilter-board) (12×12 + kickboard / Aurora).
+**v1.5.0** — Web app for the [Kilter Board](https://settercloset.com/pages/kilter-board) (12×12 + kickboard / Aurora).
 
 Browse community climbs, set your own boulders, light a physical board over **Web Bluetooth**, and generate holds with **Hold AR** — a local ONNX transformer that runs entirely in the browser (no cloud AI). Installable as a **PWA** (standalone display, home-screen icons, floating dock nav).
 
@@ -11,6 +11,7 @@ Browse community climbs, set your own boulders, light a physical board over **We
 
 ## Features
 
+- **Pins** — up to six project climbs as tiles on top of every screen (saved on the device)
 - **Climbs** — search Boardsesh catalog (grade, angle, setter, quality, …)
 - **Hold search** — `/holds` pick holds on the wall (**boulders only**); same filters minus type
 - **Open in Set** — from any climb page, copy boulder/route into Set as a local draft named `{name} (modified)`
@@ -125,7 +126,7 @@ lib/
   ai/boulder-ai.ts   # Hold AR bridge
   aurora/            # board frames + BLE
   boardsesh.ts       # SQLite search
-  version.ts         # APP_VERSION (1.1.6)
+  version.ts         # APP_VERSION
 public/ai/           # ONNX + worker + ort wasm
 ml/hold-ar/          # Python train / ONNX export
 scripts/             # sync, train pack, ML export
@@ -175,6 +176,7 @@ Unofficial reverse-engineered client. **Not affiliated** with Aurora Climbing, K
 
 ## Version
 
+**1.5.0** — pinned climbs: up to six tiles on top of every screen; “On the board” bar on the lit climb's own page too (phone) and recorded when the lights are sent.  
 **1.3.0** — Hold AR v2: quality/angle-conditioned model with board geometry, best-of-8 by predicted grade, int8 (≈12 MB instead of 33 MB); generated climbs are statistically indistinguishable from well-rated real ones in offline eval (`ml/hold-ar/EVAL.md`).  
 **1.2.0** — update prompt (service worker, Update / Later), What's new card per version, "new climbs since your last visit", offline mode (cached pages, Set, drafts, Playground model; climbs reload when back online).  
 **1.1.8** — BLE on iPhone/iPad via the iOSWebBLE Safari extension (detection, install steps, Home Screen / other-browser hints).  

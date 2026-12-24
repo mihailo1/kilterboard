@@ -18,7 +18,13 @@ import {
   IOS_WEBBLE_APP_STORE_URL,
   waitForWebBluetooth,
 } from '@/lib/aurora/ble-env'
-import { requestSelectClimb, setOnBoard, useOnBoard, type OnBoardItem } from '@/lib/on-board'
+import {
+  getOnBoard,
+  requestSelectClimb,
+  setOnBoard,
+  useOnBoard,
+  type OnBoardItem,
+} from '@/lib/on-board'
 
 interface BluetoothSetProps {
   holds: BoardHold[]
@@ -76,14 +82,12 @@ export function BluetoothSet({ holds, climbName, boardItem }: BluetoothSetProps)
     const placements = holdsToLedPlacements(holds)
     const already = isBoardConnected()
     setStatus(already ? 'setting' : 'connecting')
-    try {
-      if (already) {
-        await setLeds(placements)
-      } else {
-        await connectAndSetLeds(placements)
-      }
-      setDeviceName(getDeviceName())
-      setStatus('connected')
+    const before = getOnBoard()
+    let marked = false
+    // Recorded when the lights are sent, not when the write is confirmed: a
+    // phone may light the board and never confirm. Undone if the write fails.
+    const markOnBoard = () => {
+      marked = true
       if (holds.length === 0) setOnBoard(null)
       else if (boardItem) setOnBoard(boardItem)
       else
@@ -92,7 +96,18 @@ export function BluetoothSet({ holds, climbName, boardItem }: BluetoothSetProps)
           name: climbName || 'Custom holds',
           href: `${location.pathname}${location.search}`,
         })
+    }
+    try {
+      if (already) {
+        markOnBoard()
+        await setLeds(placements)
+      } else {
+        await connectAndSetLeds(placements, markOnBoard)
+      }
+      setDeviceName(getDeviceName())
+      setStatus('connected')
     } catch (e) {
+      if (marked) setOnBoard(before)
       const message = e instanceof Error ? e.message : 'Bluetooth failed'
       if (/cancel|choos|NotFound/i.test(message)) {
         setStatus(isBoardConnected() ? 'connected' : 'idle')
