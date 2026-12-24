@@ -54,7 +54,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ### Climb catalog (Boardsesh)
 
-Climbs come from [Boardsesh board snapshots](https://boardsesh-board-snapshots.t3.tigrisfiles.io/board-snapshots/v1/manifest.json) (Kilter Original layout), filtered to **product size 10**.
+Climbs come from [Boardsesh board snapshots](https://snapshots.boardsesh.com/board-snapshots/v1-gzip/manifest.json) (Kilter Original layout), filtered to **product size 10**.
 
 ```bash
 npm run sync:climbs              # stale-aware: skip if builtAt already matches CDN

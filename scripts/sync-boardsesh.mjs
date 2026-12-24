@@ -16,17 +16,21 @@
  */
 
 import {
+  closeSync,
   createReadStream,
   createWriteStream,
   existsSync,
   mkdirSync,
+  openSync,
   readFileSync,
+  readSync,
+  renameSync,
   statSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
-import { createGzip } from 'node:zlib'
+import { createGunzip, createGzip } from 'node:zlib'
 import { Readable } from 'node:stream'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -35,8 +39,12 @@ import { DatabaseSync } from 'node:sqlite'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.join(__dirname, '..')
 const OUT_DIR = path.join(ROOT, 'data', 'boardsesh')
+/**
+ * Public dataset, documented in boardsesh/boardsesh docs/data/board-snapshots-dataset.md.
+ * Artifact URLs are pruned after ~2 weeks: always resolve them from the manifest.
+ */
 const MANIFEST_URL =
-  'https://boardsesh-board-snapshots.t3.tigrisfiles.io/board-snapshots/v1/manifest.json'
+  'https://snapshots.boardsesh.com/board-snapshots/v1-gzip/manifest.json'
 
 const BOARD_TYPE = 'kilter'
 const LAYOUT_ID = 1
@@ -210,7 +218,9 @@ function buildSlimSubset(fullPath, subsetPath, entry) {
       c.setter_username AS setter,
       c.frames,
       c.created_at,
-      c.published_at,
+      -- Newer Kilter climbs come without published_at; "Newest" and the
+      -- new-climbs notice need a date.
+      COALESCE(c.published_at, c.created_at) AS published_at,
       ${NO_MATCH_SQL} AS no_match
     FROM board_climbs c, json_each(c.compatible_size_ids) j
     WHERE j.value = ${SIZE_ID}
@@ -361,8 +371,27 @@ async function fetchJson(url) {
 async function download(url, dest) {
   const res = await fetch(url)
   if (!res.ok) throw new Error(`HTTP ${res.status} downloading ${url}`)
-  const file = createWriteStream(dest)
-  await pipeline(Readable.fromWeb(res.body), file)
+  await pipeline(Readable.fromWeb(res.body), createWriteStream(dest))
+
+  // fetch() decodes `Content-Encoding: gzip`, but a proxy may drop that header
+  // and hand over the raw gzip stream, so trust the first bytes instead.
+  if (isGzipFile(dest)) {
+    const packed = `${dest}.gz`
+    renameSync(dest, packed)
+    await pipeline(createReadStream(packed), createGunzip(), createWriteStream(dest))
+    unlinkSync(packed)
+  }
+}
+
+function isGzipFile(file) {
+  const head = Buffer.alloc(2)
+  const fd = openSync(file, 'r')
+  try {
+    readSync(fd, head, 0, 2, 0)
+  } finally {
+    closeSync(fd)
+  }
+  return head[0] === 0x1f && head[1] === 0x8b
 }
 
 main().catch((err) => {
