@@ -15,6 +15,14 @@
 
 ---
 
+## 2026-12-25 — Boardsesh catalog source moved
+
+- Boardsesh left Tigris for Cloudflare R2: the old `*.t3.tigrisfiles.io` manifest froze on **2026-10-03** and returns **403** since 2026-12-21, which broke the refresh workflow and would fail any Vercel build. Now `https://snapshots.boardsesh.com/board-snapshots/v1-gzip/manifest.json`
+- `published_at` is empty for Kilter climbs added after 2026-03-26 → slim DB falls back to `created_at` ("Newest" sort, new-climbs notice)
+- New ids for those climbs are dashed UUIDs (36 chars); older ones stay 32 hex chars
+- The public dataset leaves out climbs whose setter has a linked Boardsesh account, so some climbs from the October catalog are gone
+- Next 16.3.0 → 16.5.3 and transitive bumps via `npm audit fix` (0 known vulnerabilities)
+
 ## 2026-11-21 — v1.3.0 Hold AR v2
 
 - Problem found: v1 trained on 40° only and ~64% of its climbs had 0–2 ascents; heuristic mask + `polishClimb` overrode the model; only metric was next-token accuracy
