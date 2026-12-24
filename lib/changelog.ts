@@ -15,6 +15,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.5.0',
+    title: 'Pin your projects',
+    items: [
+      'Open a climb and tap Pin. Up to six climbs stay on top of every screen, one tap away',
+      'On the phone the “On the board” bar now also shows on the page of the climb that is lit',
+      'Back from a climb no longer lands a few rows off in a scrolled list',
+      'The bar appears as soon as the lights are sent, even if the phone never confirms it',
+    ],
+  },
+  {
     version: '1.4.0',
     title: 'Browse while the board stays lit',
     items: [

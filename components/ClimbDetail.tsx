@@ -3,6 +3,7 @@
 import { FramePlayer } from '@/components/FramePlayer'
 import { NoMatchBadge } from '@/components/NoMatchBadge'
 import { OpenInSetButton } from '@/components/OpenInSetButton'
+import { PinButton } from '@/components/PinButton'
 import { frameCount, getBoardMeta } from '@/lib/aurora/board'
 import type { Climb } from '@/types'
 
@@ -47,7 +48,10 @@ export function ClimbDetail({ climb, compact = false }: ClimbDetailProps) {
         <p className="ui-meta">
           {meta.layoutName} · {meta.sizeName}
         </p>
-        <OpenInSetButton name={climb.name} frames={frames} />
+        <div className="climb-actions">
+          <OpenInSetButton name={climb.name} frames={frames} />
+          <PinButton climb={climb} />
+        </div>
       </header>
 
       <FramePlayer frames={frames} climbName={climb.name} climb={climb} />

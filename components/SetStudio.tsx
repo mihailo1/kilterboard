@@ -772,7 +772,7 @@ export function SetStudio() {
       </section>
 
       {/* Sticky palette — only in palette mode */}
-      <section className="ui-card sticky z-20 space-y-3 p-3 shadow-[0_12px_40px_-12px_rgb(0_0_0_/_0.65)] max-sm:bottom-[calc(var(--app-dock-clearance)+0.35rem)] sm:static sm:bottom-auto sm:p-4">
+      <section className="ui-card sticky z-20 space-y-3 p-3 shadow-[0_12px_40px_-12px_rgb(0_0_0_/_0.65)] max-sm:bottom-[calc(var(--app-dock-clearance)+var(--app-onboard-clearance,0px)+0.35rem)] sm:static sm:bottom-auto sm:p-4">
         {inputMode === 'palette' && (
           <>
             <div className="flex items-center justify-between gap-2">
@@ -1114,7 +1114,7 @@ function InteractiveBoard({
         <div
           className="pointer-events-none fixed inset-x-0 z-[80] flex justify-center px-4"
           style={{
-            top: 'max(4.5rem, calc(env(safe-area-inset-top, 0px) + 3.5rem))',
+            top: 'max(4.5rem, calc(var(--app-sticky-top) + 3.5rem))',
             bottom: 'max(5.5rem, calc(env(safe-area-inset-bottom, 0px) + 4rem))',
             alignItems: 'center',
           }}

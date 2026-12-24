@@ -7,7 +7,7 @@ Agent / Copilot instructions for this repo.
 - **Chat with this user:** prefer Russian when they write in Russian
 - **Docs:** English (README, ARCHITECTURE, COPILOT); `AI.md` may be bilingual
 
-**Version:** `package.json` is the source (currently **1.2.0**) → `NEXT_PUBLIC_APP_VERSION` → `lib/version.ts`. Bump `public/sw.js` `VERSION` and add a `lib/changelog.ts` entry in the same release (build fails otherwise). See README "Versions, notices, offline".
+**Version:** `package.json` is the source (currently **1.5.0**) → `NEXT_PUBLIC_APP_VERSION` → `lib/version.ts`. Bump `public/sw.js` `VERSION` and add a `lib/changelog.ts` entry in the same release (build fails otherwise). See README "Versions, notices, offline".
 
 ## Project
 
@@ -55,6 +55,7 @@ npm run build
 4. BLE: Chrome/Edge or Android Chrome natively; **iOS Safari via iOSWebBLE extension** (injects `navigator.bluetooth`; detection + install hints in `lib/aurora/ble-env.ts` / `BluetoothSet`). No BLE in iOS Home Screen app or non-Safari iOS browsers
 5. AI: **Hold AR v2 only** (local int8 ONNX, best-of-8 by grade). Decoding lives in both `ml/hold-ar/decode.py` and `hold-ar-worker.js` — change both and re-run `ml:eval-v2`. No remix in product UI.
 6. Playground: gen + paint; no feedback labels UI
+7. **Pins:** `lib/pins.ts` (`kilterboard:pins`, max 6, id + angle) → `PinnedClimbs` in the root layout. Sticky except in Set / Hold AR. It sets `data-pin-rows` on `<html>`; anything sticky at the top must use `--app-sticky-top`, page padding `--app-page-top`
 
 ## Layout map
 

@@ -35,8 +35,12 @@ export function isBoardConnected(): boolean {
 /**
  * Connect (picker) then light holds.
  * Mirrors hangtime setupDevice: connect → led(payload).
+ * `onWriteStart` runs once connected, right before the lights are sent.
  */
-export async function connectAndSetLeds(placements: AuroraLedPlacement[]): Promise<void> {
+export async function connectAndSetLeds(
+  placements: AuroraLedPlacement[],
+  onWriteStart?: () => void,
+): Promise<void> {
   if (!isWebBluetoothSupported()) {
     throw new Error(
       'Web Bluetooth is not supported. Use Chrome or Edge on desktop/Android, or Safari on iPhone/iPad with the iOSWebBLE extension (HTTPS or localhost).',
@@ -46,6 +50,7 @@ export async function connectAndSetLeds(placements: AuroraLedPlacement[]): Promi
   const device = getBoard()
 
   if (device.isConnected()) {
+    onWriteStart?.()
     await device.led(placements)
     return
   }
@@ -54,6 +59,7 @@ export async function connectAndSetLeds(placements: AuroraLedPlacement[]): Promi
     void device.connect(
       async () => {
         try {
+          onWriteStart?.()
           await device.led(placements)
           resolve()
         } catch (err) {
