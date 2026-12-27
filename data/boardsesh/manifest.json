@@ -1,6 +1,6 @@
 {
   "formatVersion": 2,
-  "generatedAt": "2026-12-27T12:56:11.068Z",
+  "generatedAt": "2026-12-27T21:24:05.878Z",
   "entries": [
     {
       "boardType": "decoy",
@@ -131,12 +131,12 @@
     {
       "boardType": "kilter",
       "layoutId": 1,
-      "key": "board-snapshots/v1-gzip/kilter/1/2026-12-27T12-52-12-569Z.db",
-      "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/kilter/1/2026-12-27T12-52-12-569Z.db",
-      "bytes": 86522732,
-      "uncompressedBytes": 222224384,
+      "key": "board-snapshots/v1-gzip/kilter/1/2026-12-27T18-37-49-321Z.db",
+      "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/kilter/1/2026-12-27T18-37-49-321Z.db",
+      "bytes": 86518359,
+      "uncompressedBytes": 222212096,
       "contentEncoding": "gzip",
-      "builtAt": "2026-12-27T12:52:12.569Z",
+      "builtAt": "2026-12-27T18:37:49.321Z",
       "schemaVersion": 16,
       "privacyVersion": 1,
       "artifactShape": 2,
@@ -148,17 +148,17 @@
         },
         "board_climb_stats": {
           "rowCount": 391486,
-          "watermarkUpdatedAt": "2026-12-27T12:51:22.843288Z",
-          "watermarkSyncSeq": "553620641"
+          "watermarkUpdatedAt": "2026-12-27T18:37:19.473114Z",
+          "watermarkSyncSeq": "553629564"
         }
       },
       "grades": {
-        "key": "board-snapshots/v1-gzip/kilter/1/2026-12-27T12-52-12-569Z-grades.db",
-        "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/kilter/1/2026-12-27T12-52-12-569Z-grades.db",
-        "bytes": 17901177,
+        "key": "board-snapshots/v1-gzip/kilter/1/2026-12-27T18-37-49-321Z-grades.db",
+        "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/kilter/1/2026-12-27T18-37-49-321Z-grades.db",
+        "bytes": 17901197,
         "uncompressedBytes": 48840704,
         "contentEncoding": "gzip",
-        "builtAt": "2026-12-27T12:52:12.569Z",
+        "builtAt": "2026-12-27T18:37:49.321Z",
         "schemaVersion": 16,
         "privacyVersion": 1,
         "tables": {
@@ -836,34 +836,34 @@
     {
       "boardType": "tension",
       "layoutId": 10,
-      "key": "board-snapshots/v1-gzip/tension/10/2026-12-27T07-21-44-934Z.db",
-      "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/tension/10/2026-12-27T07-21-44-934Z.db",
-      "bytes": 10002151,
-      "uncompressedBytes": 27582464,
+      "key": "board-snapshots/v1-gzip/tension/10/2026-12-27T18-22-47-069Z.db",
+      "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/tension/10/2026-12-27T18-22-47-069Z.db",
+      "bytes": 10008908,
+      "uncompressedBytes": 27594752,
       "contentEncoding": "gzip",
-      "builtAt": "2026-12-27T07:21:44.934Z",
+      "builtAt": "2026-12-27T18:22:47.069Z",
       "schemaVersion": 16,
       "privacyVersion": 1,
       "artifactShape": 2,
       "tables": {
         "board_climbs": {
-          "rowCount": 61144,
-          "watermarkUpdatedAt": "2026-12-27T06:20:32.030737Z",
-          "watermarkSyncSeq": "2797902"
+          "rowCount": 61186,
+          "watermarkUpdatedAt": "2026-12-27T18:18:45.623781Z",
+          "watermarkSyncSeq": "2798739"
         },
         "board_climb_stats": {
-          "rowCount": 63056,
-          "watermarkUpdatedAt": "2026-12-27T07:20:02.121414Z",
-          "watermarkSyncSeq": "553611617"
+          "rowCount": 63088,
+          "watermarkUpdatedAt": "2026-12-27T18:20:32.78836Z",
+          "watermarkSyncSeq": "553628351"
         }
       },
       "grades": {
-        "key": "board-snapshots/v1-gzip/tension/10/2026-12-27T07-21-44-934Z-grades.db",
-        "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/tension/10/2026-12-27T07-21-44-934Z-grades.db",
-        "bytes": 2622681,
+        "key": "board-snapshots/v1-gzip/tension/10/2026-12-27T18-22-47-069Z-grades.db",
+        "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/tension/10/2026-12-27T18-22-47-069Z-grades.db",
+        "bytes": 2622685,
         "uncompressedBytes": 8073216,
         "contentEncoding": "gzip",
-        "builtAt": "2026-12-27T07:21:44.934Z",
+        "builtAt": "2026-12-27T18:22:47.069Z",
         "schemaVersion": 16,
         "privacyVersion": 1,
         "tables": {
@@ -878,34 +878,34 @@
     {
       "boardType": "tension",
       "layoutId": 11,
-      "key": "board-snapshots/v1-gzip/tension/11/2026-12-27T07-21-44-934Z.db",
-      "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/tension/11/2026-12-27T07-21-44-934Z.db",
-      "bytes": 6606793,
-      "uncompressedBytes": 17850368,
+      "key": "board-snapshots/v1-gzip/tension/11/2026-12-27T21-22-33-051Z.db",
+      "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/tension/11/2026-12-27T21-22-33-051Z.db",
+      "bytes": 6611724,
+      "uncompressedBytes": 17862656,
       "contentEncoding": "gzip",
-      "builtAt": "2026-12-27T07:21:44.934Z",
+      "builtAt": "2026-12-27T21:22:33.051Z",
       "schemaVersion": 16,
       "privacyVersion": 1,
       "artifactShape": 2,
       "tables": {
         "board_climbs": {
-          "rowCount": 37930,
-          "watermarkUpdatedAt": "2026-12-27T07:20:02.121414Z",
-          "watermarkSyncSeq": "2798052"
+          "rowCount": 37969,
+          "watermarkUpdatedAt": "2026-12-27T21:20:43.870203Z",
+          "watermarkSyncSeq": "2799024"
         },
         "board_climb_stats": {
-          "rowCount": 45116,
-          "watermarkUpdatedAt": "2026-12-27T07:20:02.121414Z",
-          "watermarkSyncSeq": "553611599"
+          "rowCount": 45144,
+          "watermarkUpdatedAt": "2026-12-27T21:20:43.870203Z",
+          "watermarkSyncSeq": "553634340"
         }
       },
       "grades": {
-        "key": "board-snapshots/v1-gzip/tension/11/2026-12-27T07-21-44-934Z-grades.db",
-        "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/tension/11/2026-12-27T07-21-44-934Z-grades.db",
-        "bytes": 1947758,
+        "key": "board-snapshots/v1-gzip/tension/11/2026-12-27T21-22-33-051Z-grades.db",
+        "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/tension/11/2026-12-27T21-22-33-051Z-grades.db",
+        "bytes": 1947765,
         "uncompressedBytes": 5783552,
         "contentEncoding": "gzip",
-        "builtAt": "2026-12-27T07:21:44.934Z",
+        "builtAt": "2026-12-27T21:22:33.051Z",
         "schemaVersion": 16,
         "privacyVersion": 1,
         "tables": {
