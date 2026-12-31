@@ -1,12 +1,12 @@
 {
   "boardType": "kilter",
   "layoutId": 1,
-  "key": "board-snapshots/v1-gzip/kilter/1/2026-12-31T12-37-30-575Z.db",
-  "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/kilter/1/2026-12-31T12-37-30-575Z.db",
-  "bytes": 86508700,
-  "uncompressedBytes": 222220288,
+  "key": "board-snapshots/v1-gzip/kilter/1/2026-12-31T18-53-18-432Z.db",
+  "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/kilter/1/2026-12-31T18-53-18-432Z.db",
+  "bytes": 86521046,
+  "uncompressedBytes": 222244864,
   "contentEncoding": "gzip",
-  "builtAt": "2026-12-31T12:37:30.575Z",
+  "builtAt": "2026-12-31T18:53:18.432Z",
   "schemaVersion": 16,
   "privacyVersion": 1,
   "artifactShape": 2,
@@ -18,17 +18,17 @@
     },
     "board_climb_stats": {
       "rowCount": 391501,
-      "watermarkUpdatedAt": "2026-12-31T12:37:46.159547Z",
-      "watermarkSyncSeq": "553822860"
+      "watermarkUpdatedAt": "2026-12-31T18:39:51.135344Z",
+      "watermarkSyncSeq": "553834368"
     }
   },
   "grades": {
-    "key": "board-snapshots/v1-gzip/kilter/1/2026-12-31T12-37-30-575Z-grades.db",
-    "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/kilter/1/2026-12-31T12-37-30-575Z-grades.db",
-    "bytes": 17901201,
+    "key": "board-snapshots/v1-gzip/kilter/1/2026-12-31T18-53-18-432Z-grades.db",
+    "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/kilter/1/2026-12-31T18-53-18-432Z-grades.db",
+    "bytes": 17901208,
     "uncompressedBytes": 48840704,
     "contentEncoding": "gzip",
-    "builtAt": "2026-12-31T12:37:30.575Z",
+    "builtAt": "2026-12-31T18:53:18.432Z",
     "schemaVersion": 16,
     "privacyVersion": 1,
     "tables": {
